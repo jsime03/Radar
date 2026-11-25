@@ -179,25 +179,89 @@ The grid of small squares visible on the board are individual **patch antenna el
 
 **Takeaway:** that grid of squares on the board *is* the physical embodiment of $A_e$ — its total footprint is roughly what plugs into the gain equation.
 
+### The Classic Radar Range Equation (fully derived)
+
+Substituting $A_e = \dfrac{G\lambda^2}{4\pi}$ into $P_r = \dfrac{P_t G \sigma A_e}{16\pi^2 R^4}$:
+
+$$P_r = \frac{P_t G \sigma}{16\pi^2 R^4} \cdot \frac{G\lambda^2}{4\pi} = \frac{P_t G^2 \lambda^2 \sigma}{64\pi^3 R^4}$$
+
+Since $64\pi^3 = (4\pi)^3$:
+
+$$\boxed{P_r = \frac{P_t\, G^2\, \lambda^2\, \sigma}{(4\pi)^3\, R^4}}$$
+
+This is the classic textbook radar range equation (monostatic, same antenna for Tx/Rx).
+
+| Symbol | Meaning |
+|---|---|
+| $P_t$ | Transmit power |
+| $G$ | Antenna gain (squared — same antenna does double duty) |
+| $\lambda$ | Wavelength |
+| $\sigma$ | Target RCS |
+| $R$ | Range to target |
+| $P_r$ | Received power |
+
+**Why $G$ is squared:** the same physical antenna's gain helps twice — once concentrating the outgoing transmit beam (more power density hits the target), and once capturing the returning echo (bigger effective aperture captures more of the weak return). Same $G$, doing double duty.
+
+**Note on $\lambda$'s role (subtle, but internally consistent):** $\lambda$ appears explicitly squared in the numerator here, which can look like it contradicts $G = 4\pi A_e/\lambda^2$ (where *smaller* $\lambda$ with fixed $A_e$ gives *higher* $G$). The resolution: each of the two $G$'s substituted in secretly carries a $1/\lambda^2$ (from $A_e = G\lambda^2/4\pi$), contributing $1/\lambda^4$ worth of wavelength-dependence between them — the explicit $\lambda^2$ in the numerator only partially cancels that, leaving a net $\lambda^2$ in the final numerator. $\lambda$'s influence flows through $G$ twice (hidden) plus once explicitly; they don't fully cancel, and that's expected, not an error.
+
 ### Atmospheric attenuation
 
 Real, and matters more at higher frequencies or longer ranges — but for a lot of practical radar work, the 1/R⁴ spreading loss dominates over atmospheric losses.
 
 ---
 
-## Terms Introduced So Far
+## dB and dBm
+
+**dB — a ratio, not an absolute value.** Always compares two quantities; has no meaning on its own.
+
+$$dB = 10\log_{10}\left(\frac{P_{out}}{P_{in}}\right) \quad \text{(power)} \qquad dB = 20\log_{10}\left(\frac{V_{out}}{V_{in}}\right) \quad \text{(voltage/current)}$$
+
+The factor of 20 (vs. 10) comes from power being proportional to voltage squared ($P = V^2/R$): $10\log_{10}(V_2/V_1)^2 = 20\log_{10}(V_2/V_1)$.
+
+**dBm — an absolute power level**, referenced to a fixed 1 mW:
+
+$$P_{dBm} = 10\log_{10}\left(\frac{P_{mW}}{1\text{ mW}}\right)$$
+
+Reference points:
+
+| Power | dBm |
+|---|---|
+| 1 mW | 0 dBm |
+| 2 mW | 3 dBm |
+| 10 mW | 10 dBm |
+| 100 mW | 20 dBm |
+| 1 W | 30 dBm |
+
+Pattern: **+3 dB ≈ double the power, +10 dB = 10x the power.**
+
+**Why RF/radar engineers live in dBm:** dynamic range is enormous (transmit power ~+30 dBm vs. receiver sensitivity down to -100 dBm or weaker). Since dBm is logarithmic, gains/losses through a signal chain just **add or subtract directly** — no unit conversion or multiplying ratios needed at each stage. This running sum is called a **link budget**.
+
+**Worked link-budget example (illustrative K-LC7-style numbers):**
+
+| Stage | Value |
+|---|---|
+| Transmitter output power | +10 dBm |
+| Cable/connector loss (before antenna) | -1 dB |
+| Antenna gain (Tx) | +12 dB |
+| Path loss to target + back (spreading, from range equation) | -80 dB |
+| Antenna gain (Rx, same antenna) | +12 dB |
+| Cable/connector loss (after antenna) | -1 dB |
+| **Received power** | $10 - 1 + 12 - 80 + 12 - 1 = \mathbf{-48\ dBm}$ |
+
+**Practical use:** compare $P_r$ to the receiver's **noise floor** (weakest signal detectable above internal receiver noise, e.g. ~-90 dBm for K-LC7-style hardware) to check detectability. -48 dBm vs. -90 dBm noise floor → comfortably detectable, with margin. A farther target (e.g. -100 dB path loss instead of -80) would give $P_r = -68$ dBm — still detectable, but less margin. This is the practical form of the min-detectable-range question raised earlier under RCS.
+
+---
+
+
 - **Radar cross-section (RCS)** — measure of how much transmitted energy a target reflects back toward the radar; empirical/calibrated quantity, not derived from first principles
 - **Spreading loss / 1/R⁴ law** — the combined two-way geometric loss of signal power with distance
-- **Range equation** — partially derived ($P_r = P_tG\sigma A_e/16\pi^2R^4$); full classic form still pending $A_e \leftrightarrow G,\lambda$ substitution
-- **Antenna gain ($G$)** — ratio of an antenna's power density in its favored direction vs. an isotropic radiator with the same input power; found by measurement or calculated from aperture size via $G = 4\pi A_e/\lambda^2$
+- **Radar range equation (complete):** $P_r = \dfrac{P_t G^2 \lambda^2 \sigma}{(4\pi)^3 R^4}$
+- **Antenna gain ($G$)** — ratio of an antenna's power density in its favored direction vs. an isotropic radiator with the same input power; found by measurement or calculated from aperture size via $G = 4\pi A_e/\lambda^2$; a *geometric* property of the antenna, not something circuit/amplifier design (op-amps, PAs, LNAs) can increase — those operate on the electrical signal ($P_t$, or how well a weak $P_r$ is heard), not on $G$ itself
 - **Effective aperture ($A_e$)** — real physical area (m²) describing how much of an antenna's footprint captures/organizes radiated energy; for arrays, roughly the whole array's footprint
-- **dB vs dBm** — dB is always a ratio (10log for power, 20log for voltage/current); dBm is an absolute power level referenced to 1 mW — still need to fold dBm reference table into notes
+- **dB vs dBm** — dB is always a ratio (10log for power, 20log for voltage/current); dBm is an absolute power level referenced to 1 mW; link budgets sum dB/dBm values directly through a signal chain to get a final received power, compared against receiver noise floor for detectability
 - **Calibration sphere / ratio method** — using a target with known $\sigma$ to cancel unknown system gains/losses when measuring an unknown target's RCS
 
 ---
 
 ## Open Threads for Rest of Module 1
-- [ ] Relate effective aperture $A_e$ to antenna gain $G$ and wavelength $\lambda$ to get the full classic radar range equation (still pending — gain refresher came first)
-- [ ] Why $\lambda$ shows up in $A_e = G\lambda^2/4\pi$ (partially answered via aperture-vs-wavelength intuition; revisit formally)
-- [ ] dBm reference table / link-budget dB math — flagged as important, not yet added to notes
-- [ ] How real receivers detect a signal this weak against noise (preview of what's coming later)
+- [ ] How real receivers detect a signal this weak against noise (noise floor concept introduced via link-budget example; full treatment pending — likely ties into Module 2/3)
